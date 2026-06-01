@@ -1,0 +1,12 @@
+services:
+  saha-takip:
+    build: .
+    container_name: saha-takip
+    ports:
+      - "8090:8080"
+    volumes:
+      - saha-data:/data
+    restart: unless-stopped
+
+volumes:
+  saha-data:

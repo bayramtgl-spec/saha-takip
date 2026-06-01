@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Saha Takip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDE8DC;
+    --surface:#FBFAF5;
+    --surface-2:#F3EFE5;
+    --ink:#171C26;
+    --ink-soft:#5A6072;
+    --line:#D9D3C4;
+    --cool:#1F4FE0;
+    --cool-soft:#E4EAFC;
+    --hot:#E8590C;
+    --hot-soft:#FBE6D6;
+    --warn:#B45309;
+    --ok:#3F7A4C;
+    --shadow:0 1px 2px rgba(23,28,38,.06),0 6px 20px rgba(23,28,38,.07);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'IBM Plex Sans',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    overflow:hidden;
+    position:fixed;width:100%;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+  .app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;background:var(--paper);position:relative}
+
+  /* Header */
+  header{
+    padding:18px 20px 14px;
+    background:var(--ink);
+    color:var(--paper);
+    flex-shrink:0;
+  }
+  .brand{display:flex;align-items:baseline;gap:9px}
+  .brand h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:25px;letter-spacing:-.02em;line-height:1}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--hot);box-shadow:0 0 0 3px rgba(232,89,12,.25)}
+  .brand span{font-size:11px;color:rgba(237,232,220,.55);font-family:'IBM Plex Mono',monospace;letter-spacing:.05em;margin-left:auto}
+  .hstats{display:flex;gap:10px;margin-top:14px}
+  .hstat{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:9px 11px}
+  .hstat .n{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:19px;line-height:1.1}
+  .hstat .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:rgba(237,232,220,.5);margin-top:2px}
+  .hstat.accent .n{color:#FFB37A}
+
+  /* Content */
+  main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 96px}
+  .view{display:none}
+  .view.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .section-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-soft);font-weight:600;margin:4px 2px 12px;display:flex;justify-content:space-between;align-items:center}
+
+  /* Customer card */
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:14px 14px 13px;margin-bottom:11px;box-shadow:var(--shadow);
+    position:relative;cursor:pointer;transition:transform .12s ease;
+  }
+  .card:active{transform:scale(.985)}
+  .card-top{display:flex;align-items:flex-start;gap:12px}
+  .score-ring{flex-shrink:0;width:50px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;line-height:1}
+  .score-ring .sv{font-size:19px}
+  .score-ring .sl{font-size:7.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;font-family:'IBM Plex Mono',monospace}
+  .card-body{flex:1;min-width:0}
+  .card-body .name{font-weight:600;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+  .card-body .name .star{color:var(--hot);font-size:13px}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}
+  .pill{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:7px;letter-spacing:.01em}
+  .pill.status{background:var(--cool-soft);color:var(--cool)}
+  .pill.days{background:var(--surface-2);color:var(--ink-soft);font-family:'IBM Plex Mono',monospace}
+  .pill.days.alert{background:var(--hot-soft);color:var(--hot)}
+  .pill.val{background:#EAF3EC;color:var(--ok);font-family:'IBM Plex Mono',monospace}
+
+  /* search */
+  .search{position:relative;margin-bottom:14px}
+  .search input{width:100%;padding:12px 14px 12px 38px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-family:inherit;font-size:15px;color:var(--ink)}
+  .search input:focus{outline:none;border-color:var(--cool)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.4}
+
+  /* empty */
+  .empty{text-align:center;padding:48px 24px;color:var(--ink-soft)}
+  .empty .em{font-size:40px;margin-bottom:12px}
+  .empty h3{font-family:'Bricolage Grotesque',sans-serif;font-size:19px;color:var(--ink);margin-bottom:6px;font-weight:700}
+  .empty p{font-size:14px;line-height:1.5;max-width:280px;margin:0 auto 18px}
+
+  /* buttons */
+  .btn{font-family:inherit;font-weight:600;font-size:15px;border:none;border-radius:12px;padding:13px 18px;cursor:pointer;transition:transform .1s ease,opacity .1s}
+  .btn:active{transform:scale(.97)}
+  .btn-primary{background:var(--cool);color:#fff}
+  .btn-ghost{background:var(--surface-2);color:var(--ink)}
+  .btn-hot{background:var(--hot);color:#fff}
+  .btn-full{width:100%}
+  .btn-line{background:transparent;border:1px solid var(--line);color:var(--ink)}
+
+  /* FAB */
+  .fab{position:absolute;bottom:84px;right:20px;width:56px;height:56px;border-radius:18px;background:var(--hot);color:#fff;border:none;font-size:28px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(232,89,12,.4);cursor:pointer;z-index:30;font-family:'Bricolage Grotesque'}
+  .fab:active{transform:scale(.92)}
+
+  /* bottom nav */
+  nav{position:absolute;bottom:0;left:0;right:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:25}
+  nav button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;cursor:pointer;color:var(--ink-soft);font-family:inherit}
+  nav button .nl{font-size:10.5px;font-weight:600}
+  nav button svg{width:22px;height:22px}
+  nav button.active{color:var(--cool)}
+
+  /* dashboard */
+  .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:8px}
+  .dcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow)}
+  .dcard.wide{grid-column:1/-1}
+  .dcard .dn{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:27px;letter-spacing:-.02em}
+  .dcard .dl{font-size:11px;color:var(--ink-soft);margin-top:3px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+  .dcard.hot .dn{color:var(--hot)}
+  .dcard.cool .dn{color:var(--cool)}
+  .funnel{margin-top:4px}
+  .frow{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .frow .fl{font-size:13px;width:90px;flex-shrink:0;color:var(--ink-soft)}
+  .fbar{flex:1;height:22px;background:var(--surface-2);border-radius:7px;overflow:hidden;position:relative}
+  .fbar .fill{height:100%;border-radius:7px;display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:700;color:#fff;font-family:'IBM Plex Mono',monospace;min-width:24px}
+
+  /* sheet / modal */
+  .overlay{position:fixed;inset:0;background:rgba(23,28,38,.45);z-index:40;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+  .overlay.open{display:flex}
+  .sheet{background:var(--paper);width:100%;max-width:520px;max-height:92%;border-radius:22px 22px 0 0;overflow-y:auto;animation:slideup .3s cubic-bezier(.2,.9,.3,1);padding:8px 18px calc(24px + env(safe-area-inset-bottom))}
+  @keyframes slideup{from{transform:translateY(100%)}to{transform:none}}
+  .sheet-handle{width:38px;height:4px;background:var(--line);border-radius:3px;margin:8px auto 14px}
+  .sheet h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:22px;letter-spacing:-.02em;margin-bottom:2px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+  .field input,.field select,.field textarea{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);font-family:inherit;font-size:15px;color:var(--ink)}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--cool)}
+  .field textarea{resize:none;min-height:72px}
+  .row2{display:flex;gap:11px}
+  .row2>*{flex:1}
+  .sheet-actions{display:flex;gap:10px;margin-top:8px}
+
+  /* detail */
+  .detail-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+  .detail-head .score-ring{width:62px;height:62px}
+  .detail-head .score-ring .sv{font-size:24px}
+  .detail-head .dh-info h2{font-size:22px}
+  .detail-head .dh-info .sub{color:var(--ink-soft);font-size:14px;margin-top:3px}
+  .breakdown{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+  .breakdown .bt{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);font-weight:600;margin-bottom:11px}
+  .brow{margin-bottom:11px}
+  .brow:last-child{margin-bottom:0}
+  .brow .bl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+  .brow .bl .bv{font-family:'IBM Plex Mono',monospace;font-weight:600}
+  .btrack{height:7px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+  .btrack .bfill{height:100%;border-radius:4px}
+  .quick{display:flex;gap:9px;margin-bottom:16px}
+  .quick a,.quick button{flex:1;text-decoration:none;text-align:center}
+  .visit-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:9px}
+  .visit-item .vd{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--cool);font-weight:600;margin-bottom:4px}
+  .visit-item .vn{font-size:14px;line-height:1.45;color:var(--ink)}
+  .visit-item .vn.muted{color:var(--ink-soft);font-style:italic}
+  /* calendar */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .cal-head .mlabel{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:19px;letter-spacing:-.01em;text-transform:capitalize}
+  .cal-nav{display:flex;gap:8px}
+  .cal-nav button{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center}
+  .cal-nav button:active{transform:scale(.94)}
+  .cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:5px}
+  .cal-weekdays div{text-align:center;font-size:10px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;padding:2px 0}
+  .cal-weekdays div.we{color:var(--hot)}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .cal-cell{min-width:0;min-height:56px;border-radius:11px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:default;transition:transform .1s;padding:4px 0}
+  .cal-cell.empty{background:transparent;border:none}
+  .cal-cell.wknd{background:var(--surface-2);border-color:#E0DAC9}
+  .cal-cell .dnum{font-size:13px;font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);font-weight:500}
+  .cal-cell.today{border-color:var(--cool);border-width:2px}
+  .cal-cell.today .dnum{color:var(--cool);font-weight:700}
+  .cal-cell.has{cursor:pointer}
+  .cal-cell.has:active{transform:scale(.92)}
+  .cal-cell .vcount{margin-top:3px;min-width:20px;height:20px;padding:0 5px;border-radius:7px;background:var(--hot);color:#fff;font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;justify-content:center}
+  .cal-cell.lvl1 .vcount{background:var(--cool)}
+  .cal-cell.lvl2 .vcount{background:var(--hot)}
+  .cal-summary{display:flex;gap:10px;margin-top:16px}
+  .cal-summary .cs{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;box-shadow:var(--shadow)}
+  .cal-summary .cs .csn{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:22px}
+  .cal-summary .cs .csl{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin-top:2px;font-weight:600}
+  .toast{position:fixed;bottom:120px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:11px 20px;border-radius:30px;font-size:13.5px;font-weight:500;opacity:0;pointer-events:none;transition:.3s;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .loading{display:flex;align-items:center;justify-content:center;height:100%;color:var(--ink-soft);font-size:14px}
+  /* location */
+  .loc-row{display:flex;gap:9px;align-items:stretch}
+  .loc-row input{flex:1}
+  .loc-gps{flex-shrink:0;padding:0 14px;border-radius:11px;border:1px solid var(--cool);background:var(--cool-soft);color:var(--cool);font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+  .loc-gps:active{transform:scale(.96)}
+  .loc-status{font-size:12px;color:var(--ok);font-weight:600;margin-top:7px;min-height:14px}
+  .detail-addr{display:flex;align-items:flex-start;gap:7px;font-size:13.5px;color:var(--ink-soft);margin-top:5px;line-height:1.4}
+  /* photos */
+  .photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+  .photo-thumb{aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line);cursor:pointer;position:relative}
+  .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-add{aspect-ratio:1;border-radius:12px;border:1.5px dashed var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--ink-soft);font-size:11px;font-weight:600}
+  .photo-add:active{transform:scale(.95)}
+  .photo-add .pi{font-size:22px}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+  .lightbox.open{display:flex}
+  .lightbox img{max-width:100%;max-height:78%;border-radius:10px;object-fit:contain}
+  .lightbox-bar{display:flex;gap:12px;margin-top:20px}
+  .lb-close{position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;border:none;font-size:22px;cursor:pointer}
+  /* login */
+  .login{position:fixed;inset:0;z-index:80;background:var(--ink);color:var(--paper);display:none;flex-direction:column;padding:0;overflow-y:auto}
+  .login.open{display:flex}
+  .login-inner{max-width:520px;margin:0 auto;width:100%;padding:40px 24px calc(40px + env(safe-area-inset-bottom))}
+  .login .brand{margin-bottom:6px}
+  .login h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:30px;letter-spacing:-.02em}
+  .login .lsub{color:rgba(237,232,220,.55);font-size:14px;margin:6px 0 28px}
+  .profiles{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .profile{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:16px 14px;cursor:pointer;display:flex;align-items:center;gap:11px;transition:transform .1s,background .15s}
+  .profile:active{transform:scale(.97)}
+  .profile:hover{background:rgba(255,255,255,.1)}
+  .avatar{width:40px;height:40px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque';font-weight:800;font-size:17px;color:#fff}
+  .profile .pn{font-weight:600;font-size:15px;line-height:1.2}
+  .profile .pe{font-size:11px;color:rgba(237,232,220,.45);margin-top:2px;font-family:'IBM Plex Mono'}
+  .pin-card{background:var(--surface);color:var(--ink);border-radius:20px;padding:24px 22px;max-width:340px;margin:0 auto}
+  .pin-dots{display:flex;justify-content:center;gap:14px;margin:18px 0 22px}
+  .pin-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--line)}
+  .pin-dot.fill{background:var(--cool);border-color:var(--cool)}
+  .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+  .pinkey{aspect-ratio:1.5;border-radius:13px;border:1px solid var(--line);background:var(--surface-2);font-family:'IBM Plex Mono';font-size:22px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .pinkey:active{transform:scale(.94);background:var(--cool-soft)}
+  .pinkey.fn{font-size:14px;font-family:inherit;font-weight:600;color:var(--ink-soft)}
+  .hdr-user{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .hdr-user .hu-name{font-size:12px;color:rgba(237,232,220,.7);font-weight:600}
+  .logout-btn{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.1);border:none;color:var(--paper);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .logout-btn:active{transform:scale(.92)}
+  /* appointments */
+  .appt-item{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--cool);border-radius:12px;padding:11px 13px;margin-bottom:9px;cursor:pointer;display:flex;align-items:center;gap:11px}
+  .appt-item:active{transform:scale(.99)}
+  .appt-item.overdue{border-left-color:var(--hot)}
+  .appt-date{flex-shrink:0;width:48px;text-align:center}
+  .appt-date .ad-d{font-family:'Bricolage Grotesque';font-weight:800;font-size:20px;line-height:1}
+  .appt-date .ad-m{font-size:10px;text-transform:uppercase;color:var(--ink-soft);font-weight:600;font-family:'IBM Plex Mono'}
+  .appt-item.overdue .ad-d{color:var(--hot)}
+  .appt-info{flex:1;min-width:0}
+  .appt-info .ai-n{font-weight:600;font-size:14.5px}
+  .appt-info .ai-note{font-size:12.5px;color:var(--ink-soft);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .appt-rel{font-size:10.5px;font-weight:600;padding:3px 7px;border-radius:6px;background:var(--cool-soft);color:var(--cool);flex-shrink:0;font-family:'IBM Plex Mono'}
+  .appt-rel.overdue{background:var(--hot-soft);color:var(--hot)}
+  .cal-cell .appt-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--cool)}
+  #toast{z-index:100}
+</style>
+<script>
+/* Docker sürümü: verileri Claude deposu yerine kendi sunucumuza yazar.
+   window.storage arayüzü birebir korunur, uygulama kodu değişmez. */
+(function(){
+  async function call(payload){
+    const r=await fetch('/api/storage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!r.ok) throw new Error('storage http '+r.status);
+    return r.json();
+  }
+  window.storage={
+    async get(key){const j=await call({action:'get',key});return j.found?{key,value:j.value,shared:false}:null;},
+    async set(key,value){await call({action:'set',key,value});return {key,value,shared:false};},
+    async delete(key){await call({action:'delete',key});return {key,deleted:true,shared:false};},
+    async list(){return {keys:[]};}
+  };
+})();
+</script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#171C26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Saha Takip">
+<link rel="apple-touch-icon" href="/icon-180.png">
+</head>
+<body>
+<div class="login" id="login">
+  <div class="login-inner">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>Saha Takip</h1>
+    </div>
+    <div class="lsub" id="login-sub">Profilini seç</div>
+    <div class="profiles" id="profiles"></div>
+    <div id="pin-area"></div>
+  </div>
+</div>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>Saha Takip</h1>
+      <div class="hdr-user">
+        <span class="hu-name" id="hu-name"></span>
+        <button class="logout-btn" onclick="logout()" title="Profil değiştir">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="hstats">
+      <div class="hstat"><div class="n mono" id="h-count">0</div><div class="l">Müşteri</div></div>
+      <div class="hstat accent"><div class="n mono" id="h-due">0</div><div class="l">Ziyaret bekliyor</div></div>
+      <div class="hstat"><div class="n mono" id="h-pipe">0</div><div class="l">Pipeline ₺</div></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="loading" id="boot">Yükleniyor…</div>
+
+    <!-- PRIORITY -->
+    <section class="view" id="view-priority">
+      <div id="upcoming-wrap"></div>
+      <div class="section-label"><span>Öncelik sırası — akıllı skor</span><span class="mono" id="pri-count"></span></div>
+      <div id="priority-list"></div>
+    </section>
+
+    <!-- CUSTOMERS -->
+    <section class="view" id="view-customers">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="search-input" placeholder="Müşteri ara…">
+      </div>
+      <div id="customers-list"></div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section class="view" id="view-dash">
+      <div class="section-label">Özet</div>
+      <div class="dash-grid">
+        <div class="dcard cool"><div class="dn mono" id="d-total">0</div><div class="dl">Toplam müşteri</div></div>
+        <div class="dcard hot"><div class="dn mono" id="d-due">0</div><div class="dl">30+ gün gidilmemiş</div></div>
+        <div class="dcard"><div class="dn mono" id="d-month">0</div><div class="dl">Bu ay ziyaret</div></div>
+        <div class="dcard"><div class="dn mono" id="d-quotes">0</div><div class="dl">Açık teklif</div></div>
+        <div class="dcard wide"><div class="dn mono" id="d-pipe">₺0</div><div class="dl">Toplam pipeline değeri</div></div>
+      </div>
+      <div class="section-label" style="margin-top:18px">Proje durumu dağılımı</div>
+      <div class="dcard wide">
+        <div class="funnel" id="funnel"></div>
+      </div>
+    </section>
+
+    <!-- CALENDAR -->
+    <section class="view" id="view-calendar">
+      <div class="cal-head">
+        <div class="mlabel" id="cal-month"></div>
+        <div class="cal-nav">
+          <button id="cal-prev">‹</button>
+          <button id="cal-today">•</button>
+          <button id="cal-next">›</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <div>Pzt</div><div>Sal</div><div>Çar</div><div>Per</div><div>Cum</div><div class="we">Cmt</div><div class="we">Paz</div>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-summary">
+        <div class="cs"><div class="csn mono" id="cal-mtotal">0</div><div class="csl">Bu ay ziyaret</div></div>
+        <div class="cs"><div class="csn mono" id="cal-mdays">0</div><div class="csl">Aktif gün</div></div>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" id="fab">+</button>
+
+  <nav>
+    <button data-view="priority" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M21 7v4h-4"/></svg>
+      <span class="nl">Öncelik</span>
+    </button>
+    <button data-view="customers">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+      <span class="nl">Müşteriler</span>
+    </button>
+    <button data-view="calendar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span class="nl">Takvim</span>
+    </button>
+    <button data-view="dash">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      <span class="nl">Özet</span>
+    </button>
+  </nav>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="toast" id="toast"></div>
+<div class="lightbox" id="lightbox" onclick="if(event.target.id==='lightbox')closeLightbox()">
+  <button class="lb-close" onclick="closeLightbox()">×</button>
+  <img id="lb-img" src="" alt="">
+  <div class="lightbox-bar">
+    <button class="btn btn-line" style="color:#fff;border-color:rgba(255,255,255,.3)" id="lb-del">Fotoğrafı sil</button>
+  </div>
+</div>
+<input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="photo-gallery" accept="image/*" style="display:none">
+
+<script>
+const BASE='egemak-saha-takip-v1';
+const USERS_KEY=BASE+':users-v1';
+let activeUser=null;
+const dataKey=()=>BASE+':'+activeUser+':customers';
+const STATUS={
+  potansiyel:{label:'Potansiyel',weight:0.65},
+  gorusme:{label:'Görüşme',weight:0.80},
+  teklif:{label:'Teklif verildi',weight:1.0},
+  siparis:{label:'Sipariş alındı',weight:0.50},
+  tamamlandi:{label:'Tamamlandı',weight:0.30},
+  pasif:{label:'Pasif',weight:0.15},
+};
+const STATUS_ORDER=['potansiyel','gorusme','teklif','siparis','tamamlandi','pasif'];
+const RECENCY_TARGET=45; // gün: bu süre dolunca recency tam puana ulaşır
+
+let state={customers:[]};
+let users=[];
+let filter='';
+let calRef=new Date();calRef.setDate(1);
+let formLat=null,formLng=null;
+
+/* ---------- storage ---------- */
+async function load(){
+  try{const r=await window.storage.get(dataKey(),false);state.customers=r&&r.value?JSON.parse(r.value):[];}
+  catch(e){state.customers=[];}
+}
+async function save(){
+  try{await window.storage.set(dataKey(),JSON.stringify(state.customers),false);}
+  catch(e){console.error('kayıt hatası',e);toast('Kayıt edilemedi');}
+}
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function pad(n){return String(n).padStart(2,'0');}
+function localISO(dt){return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());}
+function todayISO(){return localISO(new Date());}
+function parseLocal(s){const p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function daysSince(d){if(!d)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((t-parseLocal(d))/86400000);}
+function daysUntil(d){if(!d)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((parseLocal(d)-t)/86400000);}
+function fmtMoney(n){n=Number(n)||0;if(n>=1000000)return '₺'+(n/1000000).toFixed(1).replace('.0','')+'M';if(n>=1000)return '₺'+Math.round(n/1000)+'K';return '₺'+n;}
+function fmtDate(d){if(!d)return '—';return parseLocal(d).toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'});}
+function relDay(d){const n=daysUntil(d);if(n===0)return 'bugün';if(n===1)return 'yarın';if(n>1)return n+' gün sonra';if(n===-1)return 'dün';return Math.abs(n)+' gün gecikti';}
+function maxValue(){return Math.max(1,...state.customers.map(c=>Number(c.value)||0));}
+
+function scoreParts(c){
+  const mv=maxValue();
+  const ds=daysSince(c.lastVisit);
+  const recency=ds===null?1:Math.min(ds/RECENCY_TARGET,1);
+  const val=(Number(c.value)||0)/mv;
+  const st=(STATUS[c.status]?.weight)??0.5;
+  const boost=c.priority?15:0;
+  const raw=recency*40+val*35+st*25;
+  return{recency:recency*40,value:val*35,status:st*25,boost,total:Math.min(100,Math.round(raw+boost))};
+}
+function scoreColor(s){
+  if(s>=70)return{bg:'var(--hot-soft)',fg:'var(--hot)'};
+  if(s>=45)return{bg:'var(--cool-soft)',fg:'var(--cool)'};
+  return{bg:'var(--surface-2)',fg:'var(--ink-soft)'};
+}
+function statusColor(k){
+  const map={teklif:['var(--hot-soft)','var(--hot)'],siparis:['#EAF3EC','var(--ok)'],pasif:['var(--surface-2)','var(--ink-soft)']};
+  return map[k]||['var(--cool-soft)','var(--cool)'];
+}
+
+/* ---------- render ---------- */
+function customerCard(c){
+  const p=scoreParts(c);const sc=scoreColor(p.total);
+  const ds=daysSince(c.lastVisit);
+  const daysTxt=ds===null?'hiç gidilmedi':ds+' gün önce';
+  const daysAlert=ds===null||ds>=30;
+  const stc=statusColor(c.status);
+  return `<div class="card" data-id="${c.id}">
+    <div class="card-top">
+      <div class="score-ring" style="background:${sc.bg};color:${sc.fg}"><div class="sv">${p.total}</div><div class="sl">skor</div></div>
+      <div class="card-body">
+        <div class="name">${esc(c.name)}${c.priority?'<span class="star">★</span>':''}</div>
+        <div class="meta">
+          <span class="pill status" style="background:${stc[0]};color:${stc[1]}">${STATUS[c.status]?.label||c.status}</span>
+          ${c.value?`<span class="pill val">${fmtMoney(c.value)}</span>`:''}
+          <span class="pill days ${daysAlert?'alert':''}">${daysTxt}</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function esc(s){return (s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+
+function renderPriority(){
+  renderUpcoming();
+  const list=[...state.customers].sort((a,b)=>scoreParts(b).total-scoreParts(a).total);
+  $('priority-list').innerHTML=list.length?list.map(customerCard).join(''):emptyHTML();
+  $('pri-count').textContent=list.length?list.length+' müşteri':'';
+}
+function allAppts(){
+  const arr=[];
+  state.customers.forEach(c=>(c.appts||[]).forEach(a=>{if(a.date)arr.push({cid:c.id,name:c.name,date:a.date,note:a.note});}));
+  return arr.sort((x,y)=>x.date.localeCompare(y.date));
+}
+function apptItem(a){
+  const od=daysUntil(a.date)<0;const dt=parseLocal(a.date);
+  return `<div class="appt-item ${od?'overdue':''}" data-cid="${a.cid}">
+    <div class="appt-date"><div class="ad-d">${dt.getDate()}</div><div class="ad-m">${dt.toLocaleDateString('tr-TR',{month:'short'})}</div></div>
+    <div class="appt-info"><div class="ai-n">${esc(a.name)}</div><div class="ai-note">${a.note?esc(a.note):'Planlı görüşme'}</div></div>
+    <div class="appt-rel ${od?'overdue':''}">${relDay(a.date)}</div>
+  </div>`;
+}
+function renderUpcoming(){
+  const list=allAppts();const wrap=$('upcoming-wrap');
+  if(!list.length){wrap.innerHTML='';return;}
+  wrap.innerHTML=`<div class="section-label"><span>📅 Planlanan görüşmeler</span><span class="mono">${list.length}</span></div>`+list.map(apptItem).join('');
+}
+function renderCustomers(){
+  let list=[...state.customers].sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+  if(filter)list=list.filter(c=>c.name.toLowerCase().includes(filter));
+  $('customers-list').innerHTML=list.length?list.map(customerCard).join(''):(filter?'<div class="empty"><p>Eşleşen müşteri yok.</p></div>':emptyHTML());
+}
+function renderDash(){
+  const cs=state.customers;
+  $('d-total').textContent=cs.length;
+  $('d-due').textContent=cs.filter(c=>{const d=daysSince(c.lastVisit);return d===null||d>=30;}).length;
+  const m=new Date();const ym=m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0');
+  $('d-month').textContent=cs.reduce((a,c)=>a+(c.visits||[]).filter(v=>v.date&&v.date.startsWith(ym)).length,0);
+  $('d-quotes').textContent=cs.filter(c=>c.status==='teklif').length;
+  $('d-pipe').textContent=fmtMoney(cs.filter(c=>!['tamamlandi','pasif'].includes(c.status)).reduce((a,c)=>a+(Number(c.value)||0),0));
+  const counts={};STATUS_ORDER.forEach(k=>counts[k]=0);cs.forEach(c=>{if(counts[c.status]!=null)counts[c.status]++});
+  const mx=Math.max(1,...Object.values(counts));
+  $('funnel').innerHTML=STATUS_ORDER.map(k=>{
+    const stc=statusColor(k);const n=counts[k];
+    return `<div class="frow"><div class="fl">${STATUS[k].label}</div><div class="fbar"><div class="fill" style="width:${Math.max(8,n/mx*100)}%;background:${stc[1]}">${n}</div></div></div>`;
+  }).join('');
+}
+function renderHeader(){
+  $('h-count').textContent=state.customers.length;
+  $('h-due').textContent=state.customers.filter(c=>{const d=daysSince(c.lastVisit);return d===null||d>=30;}).length;
+  $('h-pipe').textContent=fmtMoney(state.customers.filter(c=>!['tamamlandi','pasif'].includes(c.status)).reduce((a,c)=>a+(Number(c.value)||0),0)).replace('₺','');
+}
+
+/* günlere göre ziyaret indeksi: { '2026-05-31': [{name,note}], ... } */
+function visitsByDay(){
+  const map={};
+  state.customers.forEach(c=>(c.visits||[]).forEach(v=>{
+    if(!v.date)return;
+    (map[v.date]=map[v.date]||[]).push({name:c.name,note:v.note,id:c.id});
+  }));
+  return map;
+}
+function apptsByDay(){
+  const map={};
+  state.customers.forEach(c=>(c.appts||[]).forEach(a=>{
+    if(!a.date)return;
+    (map[a.date]=map[a.date]||[]).push({name:c.name,note:a.note,id:c.id});
+  }));
+  return map;
+}
+function renderCalendar(){
+  const map=visitsByDay();const amap=apptsByDay();
+  const y=calRef.getFullYear(),mo=calRef.getMonth();
+  $('cal-month').textContent=calRef.toLocaleDateString('tr-TR',{month:'long',year:'numeric'});
+  // pazartesi başlangıçlı hafta: JS'te 0=Pazar -> kaydır
+  let firstDow=new Date(y,mo,1).getDay();firstDow=(firstDow+6)%7;
+  const daysInMonth=new Date(y,mo+1,0).getDate();
+  const todayStr=todayISO();
+  let cells='';
+  for(let i=0;i<firstDow;i++)cells+='<div class="cal-cell empty"></div>';
+  let mTotal=0,mDays=0;
+  for(let d=1;d<=daysInMonth;d++){
+    const key=`${y}-${pad(mo+1)}-${pad(d)}`;
+    const v=map[key]||[];const n=v.length;
+    const hasAppt=(amap[key]||[]).length>0;
+    if(n){mTotal+=n;mDays++;}
+    const lvl=n===0?'':(n>=3?'lvl2':'lvl1');
+    const tappable=n||hasAppt;
+    const dow=new Date(y,mo,d).getDay();const wknd=(dow===0||dow===6)?'wknd':'';
+    cells+=`<div class="cal-cell ${tappable?'has':''} ${wknd} ${lvl} ${key===todayStr?'today':''}" ${tappable?`data-day="${key}"`:''}>${hasAppt?'<span class="appt-dot"></span>':''}<span class="dnum">${d}</span>${n?`<span class="vcount">${n}</span>`:''}</div>`;
+  }
+  $('cal-grid').innerHTML=cells;
+  $('cal-mtotal').textContent=mTotal;
+  $('cal-mdays').textContent=mDays;
+}
+function renderAll(){renderHeader();renderPriority();renderCustomers();renderDash();renderCalendar();}
+
+function emptyHTML(){
+  return `<div class="empty">
+    <div class="em">🗺️</div>
+    <h3>Henüz müşteri yok</h3>
+    <p>İlk müşterini ekle ve ziyaretlerini takip etmeye başla. Hızlı denemek için örnek veri de yükleyebilirsin.</p>
+    <button class="btn btn-line" onclick="seed()">Örnek veri yükle</button>
+  </div>`;
+}
+
+/* ---------- navigation ---------- */
+function setView(v){
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+  $('view-'+v).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+
+/* ---------- sheets ---------- */
+function openSheet(html){
+  $('overlay').innerHTML=`<div class="sheet"><div class="sheet-handle"></div>${html}</div>`;
+  $('overlay').classList.add('open');
+}
+function closeSheet(){$('overlay').classList.remove('open');$('overlay').innerHTML='';}
+$('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeSheet();});
+
+function statusOptions(sel){return STATUS_ORDER.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${STATUS[k].label}</option>`).join('');}
+
+function customerForm(c){
+  const e=c||{};
+  formLat=e.lat??null;formLng=e.lng??null;
+  openSheet(`
+    <h2>${c?'Müşteriyi düzenle':'Yeni müşteri'}</h2>
+    <div style="height:14px"></div>
+    <div class="field"><label>Firma / Müşteri adı</label><input id="f-name" value="${esc(e.name||'')}" placeholder="Örn. Yılmaz İnşaat"></div>
+    <div class="row2">
+      <div class="field"><label>Telefon</label><input id="f-phone" value="${esc(e.phone||'')}" placeholder="05xx..." inputmode="tel"></div>
+      <div class="field"><label>Tahmini ciro (₺)</label><input id="f-value" value="${e.value||''}" placeholder="0" inputmode="numeric"></div>
+    </div>
+    <div class="field">
+      <label>Adres / konum</label>
+      <div class="loc-row">
+        <input id="f-address" value="${esc(e.address||'')}" placeholder="Mahalle, cadde, ilçe…">
+        <button type="button" class="loc-gps" onclick="captureLocation()">📍 Konumum</button>
+      </div>
+      <div class="loc-status" id="loc-status">${formLat!=null?'📍 GPS konumu kayıtlı':''}</div>
+    </div>
+    <div class="field"><label>Proje durumu</label><select id="f-status">${statusOptions(e.status||'potansiyel')}</select></div>
+    <div class="field"><label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px"><input type="checkbox" id="f-prio" ${e.priority?'checked':''} style="width:auto"> ⭐ Öncelikli olarak işaretle (+15 puan)</label></div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="closeSheet()">Vazgeç</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveCustomer('${e.id||''}')">Kaydet</button>
+    </div>
+  `);
+  setTimeout(()=>$('f-name').focus(),300);
+}
+function captureLocation(){
+  if(!navigator.geolocation){toast('Bu cihazda konum desteklenmiyor');return;}
+  const st=$('loc-status');st.textContent='⏳ Konum alınıyor…';st.style.color='var(--ink-soft)';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    formLat=pos.coords.latitude;formLng=pos.coords.longitude;
+    st.textContent='📍 GPS konumu kaydedildi ('+formLat.toFixed(4)+', '+formLng.toFixed(4)+')';
+    st.style.color='var(--ok)';
+  },err=>{
+    st.textContent='⚠️ Konum alınamadı — adresi elle yazabilirsin';st.style.color='var(--warn)';
+  },{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+}
+async function saveCustomer(id){
+  const name=$('f-name').value.trim();
+  if(!name){toast('Müşteri adı gerekli');return;}
+  const data={name,phone:$('f-phone').value.trim(),value:Number($('f-value').value)||0,address:$('f-address').value.trim(),lat:formLat,lng:formLng,status:$('f-status').value,priority:$('f-prio').checked};
+  if(id){const c=state.customers.find(x=>x.id===id);Object.assign(c,data);}
+  else{state.customers.push({id:uid(),...data,lastVisit:null,visits:[],photoCount:0});}
+  await save();renderAll();closeSheet();toast(id?'Güncellendi':'Müşteri eklendi');
+}
+
+async function openDetail(id){
+  const c=state.customers.find(x=>x.id===id);if(!c)return;
+  const p=scoreParts(c);const sc=scoreColor(p.total);
+  const visits=[...(c.visits||[])].sort((a,b)=>b.date.localeCompare(a.date));
+  const mu=mapsUrl(c);
+  const photos=await loadPhotos(id);
+  const photoCells=photos.map((src,i)=>`<div class="photo-thumb" onclick="openLightbox('${id}',${i})"><img src="${src}" alt="foto"></div>`).join('');
+  openSheet(`
+    <div class="detail-head">
+      <div class="score-ring" style="background:${sc.bg};color:${sc.fg}"><div class="sv">${p.total}</div><div class="sl">skor</div></div>
+      <div class="dh-info">
+        <h2>${esc(c.name)} ${c.priority?'<span style="color:var(--hot)">★</span>':''}</h2>
+        <div class="sub">${STATUS[c.status]?.label} · ${c.value?fmtMoney(c.value):'değer girilmemiş'}</div>
+        <div class="sub">Son ziyaret: ${fmtDate(c.lastVisit)}</div>
+        ${c.address?`<div class="detail-addr">📍 ${esc(c.address)}</div>`:(c.lat!=null?`<div class="detail-addr">📍 GPS konumu kayıtlı</div>`:'')}
+      </div>
+    </div>
+    <div class="quick">
+      ${c.phone?`<a class="btn btn-primary" href="tel:${esc(c.phone)}">📞 Ara</a>`:''}
+      ${mu?`<a class="btn btn-ghost" href="${mu}" target="_blank" rel="noopener">🧭 Yol</a>`:''}
+      <button class="btn btn-hot" onclick="visitForm('${c.id}')">＋ Ziyaret</button>
+      <button class="btn btn-ghost" onclick="apptForm('${c.id}')">📅 Planla</button>
+    </div>
+    <div class="breakdown">
+      <div class="bt">Akıllı skor dağılımı</div>
+      ${bRow('Son ziyaret süresi','var(--hot)',p.recency,40)}
+      ${bRow('Ciro / değer','var(--ok)',p.value,35)}
+      ${bRow('Proje durumu','var(--cool)',p.status,25)}
+      ${p.boost?`<div style="font-size:12px;color:var(--hot);font-weight:600;margin-top:8px">★ Manuel öncelik +${p.boost}</div>`:''}
+    </div>
+    ${(c.appts&&c.appts.length)?`<div class="section-label" style="margin:14px 2px 10px">Planlı görüşmeler (${c.appts.length})</div>
+    ${c.appts.map((a,i)=>{const od=daysUntil(a.date)<0;return `<div class="appt-item ${od?'overdue':''}">
+      <div class="appt-date"><div class="ad-d">${parseLocal(a.date).getDate()}</div><div class="ad-m">${parseLocal(a.date).toLocaleDateString('tr-TR',{month:'short'})}</div></div>
+      <div class="appt-info"><div class="ai-n">${relDay(a.date)}</div><div class="ai-note">${a.note?esc(a.note):'Planlı görüşme'}</div></div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <button class="btn btn-ghost" style="padding:5px 9px;font-size:11px" onclick="completeAppt('${c.id}',${i})">✓ Yapıldı</button>
+        <button class="btn btn-line" style="padding:5px 9px;font-size:11px;color:#B91C1C;border-color:#F0C9C9" onclick="delAppt('${c.id}',${i})">Sil</button>
+      </div>
+    </div>`;}).join('')}`:''}
+    <div class="section-label" style="margin:14px 2px 10px">Fotoğraflar (${photos.length})</div>
+    <div class="photo-grid">
+      ${photoCells}
+      <div class="photo-add" onclick="addPhoto('${id}',true)"><span class="pi">📷</span>Kamera</div>
+      <div class="photo-add" onclick="addPhoto('${id}',false)"><span class="pi">🖼️</span>Galeri</div>
+    </div>
+    <div class="section-label" style="margin:14px 2px 10px">Ziyaret geçmişi (${visits.length})</div>
+    ${visits.length?visits.map(v=>`<div class="visit-item"><div class="vd">${fmtDate(v.date)}</div><div class="vn ${v.note?'':'muted'}">${v.note?esc(v.note):'Not eklenmedi'}</div></div>`).join(''):'<p style="color:var(--ink-soft);font-size:14px;padding:4px 2px 14px">Henüz ziyaret kaydı yok.</p>'}
+    <div class="sheet-actions" style="margin-top:16px">
+      <button class="btn btn-line" onclick="customerForm(state.customers.find(x=>x.id==='${c.id}'))">Düzenle</button>
+      <button class="btn btn-ghost" onclick="closeSheet()">Kapat</button>
+    </div>
+    <button class="btn btn-line btn-full" style="margin-top:10px;color:#B91C1C;border-color:#F0C9C9" onclick="delCustomer('${c.id}')">Müşteriyi sil</button>
+  `);
+}
+function mapsUrl(c){
+  if(c.lat!=null&&c.lng!=null)return `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`;
+  if(c.address)return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(c.address)}`;
+  return null;
+}
+function bRow(label,color,val,max){
+  return `<div class="brow"><div class="bl"><span>${label}</span><span class="bv">${val.toFixed(0)}/${max}</span></div><div class="btrack"><div class="bfill" style="width:${val/max*100}%;background:${color}"></div></div></div>`;
+}
+
+function apptForm(id){
+  const tmw=new Date();tmw.setDate(tmw.getDate()+1);
+  openSheet(`
+    <h2>Görüşme planla</h2><div style="height:14px"></div>
+    <div class="field"><label>Tarih</label><input type="date" id="a-date" value="${localISO(tmw)}" min="${todayISO()}"></div>
+    <div class="field"><label>Not (opsiyonel)</label><textarea id="a-note" placeholder="Görüşme amacı, hatırlatma…"></textarea></div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="openDetail('${id}')">Geri</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveAppt('${id}')">Planla</button>
+    </div>
+  `);
+}
+async function saveAppt(id){
+  const c=state.customers.find(x=>x.id===id);
+  const date=$('a-date').value;if(!date){toast('Tarih seç');return;}
+  c.appts=c.appts||[];c.appts.push({date,note:$('a-note').value.trim()});
+  c.appts.sort((a,b)=>a.date.localeCompare(b.date));
+  await save();renderAll();closeSheet();openDetail(id);toast('Görüşme planlandı 📅');
+}
+async function completeAppt(id,idx){
+  const c=state.customers.find(x=>x.id===id);const a=(c.appts||[])[idx];if(!a)return;
+  c.visits=c.visits||[];c.visits.push({date:todayISO(),note:a.note});
+  c.lastVisit=c.visits.map(v=>v.date).sort().slice(-1)[0];
+  c.appts.splice(idx,1);
+  await save();renderAll();closeSheet();openDetail(id);toast('Ziyarete dönüştürüldü ✓');
+}
+async function delAppt(id,idx){
+  const c=state.customers.find(x=>x.id===id);(c.appts||[]).splice(idx,1);
+  await save();renderAll();closeSheet();openDetail(id);toast('Görüşme silindi');
+}
+
+function visitForm(id){
+  openSheet(`
+    <h2>Ziyaret ekle</h2><div style="height:14px"></div>
+    <div class="field"><label>Tarih</label><input type="date" id="v-date" value="${todayISO()}"></div>
+    <div class="field"><label>Not (opsiyonel)</label><textarea id="v-note" placeholder="Görüşme özeti, talep, sonraki adım…"></textarea></div>
+    <div class="field"><label>Durumu güncelle</label><select id="v-status">${statusOptions(state.customers.find(x=>x.id===id).status)}</select></div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="openDetail('${id}')">Geri</button>
+      <button class="btn btn-hot" style="flex:2" onclick="saveVisit('${id}')">Ziyareti kaydet</button>
+    </div>
+  `);
+}
+async function saveVisit(id){
+  const c=state.customers.find(x=>x.id===id);
+  const date=$('v-date').value||todayISO();
+  c.visits=c.visits||[];
+  c.visits.push({date,note:$('v-note').value.trim()});
+  c.lastVisit=c.visits.map(v=>v.date).sort().slice(-1)[0];
+  c.status=$('v-status').value;
+  await save();renderAll();closeSheet();toast('Ziyaret kaydedildi ✓');
+}
+async function delCustomer(id){
+  if(!confirm('Bu müşteri ve tüm ziyaret kayıtları silinsin mi?'))return;
+  state.customers=state.customers.filter(x=>x.id!==id);
+  try{await window.storage.delete(PKEY(id),false);}catch(e){}
+  await save();renderAll();closeSheet();toast('Silindi');
+}
+
+/* ---------- misc ---------- */
+let toastT;
+function toast(msg){clearTimeout(toastT);$('toast').textContent=msg;$('toast').classList.add('show');toastT=setTimeout(()=>$('toast').classList.remove('show'),2200);}
+
+/* ---------- photos ---------- */
+const PKEY=id=>BASE+':'+activeUser+':ph:'+id;
+async function loadPhotos(id){
+  try{const r=await window.storage.get(PKEY(id),false);return r&&r.value?JSON.parse(r.value):[];}
+  catch(e){return [];}
+}
+async function savePhotos(id,arr){
+  try{await window.storage.set(PKEY(id),JSON.stringify(arr),false);return true;}
+  catch(e){console.error(e);toast('Kaydedilemedi — alan dolmuş olabilir');return false;}
+}
+function compressImage(file,maxDim=1000,quality=0.62){
+  return new Promise((res,rej)=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        let w=img.width,h=img.height;
+        if(w>h&&w>maxDim){h=Math.round(h*maxDim/w);w=maxDim;}
+        else if(h>maxDim){w=Math.round(w*maxDim/h);h=maxDim;}
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(img,0,0,w,h);
+        res(cv.toDataURL('image/jpeg',quality));
+      };
+      img.onerror=rej;img.src=reader.result;
+    };
+    reader.onerror=rej;reader.readAsDataURL(file);
+  });
+}
+function addPhoto(id,useCamera){
+  const inp=useCamera?$('photo-input'):$('photo-gallery');
+  inp.value='';
+  inp.onchange=async()=>{
+    const file=inp.files[0];if(!file)return;
+    toast('Fotoğraf işleniyor…');
+    try{
+      const data=await compressImage(file);
+      const arr=await loadPhotos(id);arr.push(data);
+      if(await savePhotos(id,arr)){
+        const c=state.customers.find(x=>x.id===id);if(c){c.photoCount=arr.length;await save();}
+        toast('Fotoğraf eklendi ✓');openDetail(id);
+      }
+    }catch(e){toast('Fotoğraf eklenemedi');}
+  };
+  inp.click();
+}
+let lbState={id:null,index:null};
+async function openLightbox(id,index){
+  const photos=await loadPhotos(id);if(!photos[index])return;
+  lbState={id,index};
+  $('lb-img').src=photos[index];
+  $('lightbox').classList.add('open');
+}
+function closeLightbox(){$('lightbox').classList.remove('open');$('lb-img').src='';}
+$('lb-del').onclick=async()=>{
+  if(!confirm('Bu fotoğraf silinsin mi?'))return;
+  const {id,index}=lbState;
+  const arr=await loadPhotos(id);arr.splice(index,1);await savePhotos(id,arr);
+  const c=state.customers.find(x=>x.id===id);if(c){c.photoCount=arr.length;await save();}
+  closeLightbox();toast('Fotoğraf silindi');openDetail(id);
+};
+
+$('fab').onclick=()=>customerForm(null);
+$('main').addEventListener('click',e=>{
+  const day=e.target.closest('.cal-cell.has');
+  if(day){openDay(day.dataset.day);return;}
+  const appt=e.target.closest('.appt-item');
+  if(appt&&appt.dataset.cid){openDetail(appt.dataset.cid);return;}
+  const card=e.target.closest('.card');if(card)openDetail(card.dataset.id);
+});
+$('search-input').addEventListener('input',e=>{filter=e.target.value.toLowerCase().trim();renderCustomers();});
+
+$('cal-prev').onclick=()=>{calRef.setMonth(calRef.getMonth()-1);renderCalendar();};
+$('cal-next').onclick=()=>{calRef.setMonth(calRef.getMonth()+1);renderCalendar();};
+$('cal-today').onclick=()=>{calRef=new Date();calRef.setDate(1);renderCalendar();};
+
+function openDay(key){
+  const v=(visitsByDay()[key]||[]);
+  const a=(apptsByDay()[key]||[]);
+  openSheet(`
+    <h2>${fmtDate(key)}</h2>
+    <div class="sub" style="color:var(--ink-soft);font-size:14px;margin-bottom:14px">${v.length} ziyaret · ${a.length} planlı görüşme</div>
+    ${a.length?`<div class="section-label" style="margin:0 2px 10px">📅 Planlı görüşmeler</div>
+    ${a.map(x=>`<div class="appt-item" data-id="${x.id}" style="border-left-color:var(--cool)">
+      <div class="appt-info"><div class="ai-n">${esc(x.name)}</div><div class="ai-note">${x.note?esc(x.note):'Planlı görüşme'}</div></div>
+    </div>`).join('')}`:''}
+    ${v.length?`<div class="section-label" style="margin:14px 2px 10px">✓ Yapılan ziyaretler</div>
+    ${v.map(x=>`<div class="visit-item" data-id="${x.id}" style="cursor:pointer">
+      <div class="vd">${esc(x.name)}</div>
+      <div class="vn ${x.note?'':'muted'}">${x.note?esc(x.note):'Not eklenmedi'}</div>
+    </div>`).join('')}`:''}
+    <div class="sheet-actions" style="margin-top:14px"><button class="btn btn-ghost btn-full" onclick="closeSheet()">Kapat</button></div>
+  `);
+  $('overlay').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>openDetail(el.dataset.id));
+}
+
+async function seed(){
+  const today=new Date();
+  const dayAgo=n=>localISO(new Date(today.getTime()-n*86400000));
+  const dayAhead=n=>localISO(new Date(today.getTime()+n*86400000));
+  state.customers=[
+    {id:uid(),name:'Yılmaz İnşaat',phone:'05321112233',value:850000,status:'teklif',priority:true,address:'Davutlar, Aydın',lat:null,lng:null,photoCount:0,lastVisit:dayAgo(38),visits:[{date:dayAgo(38),note:'VRV sistemi için teklif sunuldu, fiyat değerlendiriyorlar.'},{date:dayAgo(70),note:'İlk tanışma, proje 3 blok.'}],appts:[{date:dayAhead(2),note:'Teklif sonucu görüşmesi'}]},
+    {id:uid(),name:'Ege Termal Otel',phone:'05334445566',value:1200000,status:'gorusme',priority:false,address:'Güzelçamlı, Kuşadası',lat:null,lng:null,photoCount:0,lastVisit:dayAgo(12),visits:[{date:dayAgo(12),note:'Yenileme projesi, Giacomini zemin ısıtma ilgileniyorlar.'}],appts:[{date:dayAhead(5),note:'Keşif ve ölçü alımı'}]},
+    {id:uid(),name:'Kuşadası Marina AVM',phone:'05357778899',value:430000,status:'siparis',priority:false,address:'Marina, Kuşadası',lat:null,lng:null,photoCount:0,lastVisit:dayAgo(6),visits:[{date:dayAgo(6),note:'Sipariş onaylandı, montaj planlanıyor.'}],appts:[]},
+    {id:uid(),name:'Demir Mekanik',phone:'05361234567',value:180000,status:'potansiyel',priority:false,address:'Söke OSB, Aydın',lat:null,lng:null,photoCount:0,lastVisit:null,visits:[],appts:[{date:dayAgo(2),note:'İlk ziyaret (gecikti)'}]},
+    {id:uid(),name:'Söke Tarım Koop.',phone:'05369998877',value:95000,status:'pasif',priority:false,address:'Söke merkez',lat:null,lng:null,photoCount:0,lastVisit:dayAgo(95),visits:[{date:dayAgo(95),note:'Bütçe bu yıl yok dediler, gelecek sezon tekrar.'}],appts:[]},
+  ];
+  await save();renderAll();toast('Örnek veri yüklendi');
+}
+
+/* ---------- kullanıcılar / giriş ---------- */
+const AVATAR_COLORS=['#1F4FE0','#E8590C','#3F7A4C','#7C3AED','#0EA5E9','#D9488B','#B45309','#0D9488','#DC2626','#4F46E5'];
+let pinTarget=null,pinEntry='';
+async function loadUsers(){
+  try{const r=await window.storage.get(USERS_KEY,false);if(r&&r.value)users=JSON.parse(r.value);}catch(e){}
+  if(!users||!users.length){
+    users=[];
+    for(let i=1;i<=10;i++)users.push({id:'u'+i,name:'Satışçı '+i,pin:'1234',color:AVATAR_COLORS[(i-1)%AVATAR_COLORS.length]});
+    await saveUsers();
+  }
+}
+async function saveUsers(){try{await window.storage.set(USERS_KEY,JSON.stringify(users),false);}catch(e){console.error(e);}}
+function renderLogin(){
+  pinTarget=null;pinEntry='';
+  $('pin-area').innerHTML='';
+  $('profiles').style.display='';
+  $('login-sub').textContent='Profilini seç';
+  $('profiles').innerHTML=users.map(u=>`<div class="profile" onclick="selectProfile('${u.id}')">
+    <div class="avatar" style="background:${u.color}">${esc((u.name.trim()[0]||'?').toUpperCase())}</div>
+    <div><div class="pn">${esc(u.name)}</div><div class="pe">${u.id}</div></div>
+  </div>`).join('');
+  $('login').classList.add('open');
+}
+function selectProfile(id){
+  pinTarget=id;pinEntry='';
+  const u=users.find(x=>x.id===id);
+  $('profiles').style.display='none';
+  $('login-sub').textContent='PIN gir';
+  $('pin-area').innerHTML=`<div class="pin-card">
+    <div style="text-align:center;font-weight:600;font-size:16px">${esc(u.name)}</div>
+    <div class="pin-dots" id="pin-dots"></div>
+    <div class="pinpad">
+      ${[1,2,3,4,5,6,7,8,9].map(d=>`<button class="pinkey" onclick="pinPush('${d}')">${d}</button>`).join('')}
+      <button class="pinkey fn" onclick="pinBack()">‹ Geri</button>
+      <button class="pinkey" onclick="pinPush('0')">0</button>
+      <button class="pinkey fn" onclick="pinDel()">⌫</button>
+    </div>
+    <div style="text-align:center;margin-top:14px"><button class="btn btn-line" style="font-size:13px;padding:8px 14px" onclick="editProfile('${u.id}')">İsim / PIN düzenle</button></div>
+  </div>`;
+  updatePinDots();
+}
+function updatePinDots(){const el=$('pin-dots');if(!el)return;el.innerHTML=[0,1,2,3].map(i=>`<div class="pin-dot ${i<pinEntry.length?'fill':''}"></div>`).join('');}
+function pinPush(d){if(pinEntry.length>=4)return;pinEntry+=d;updatePinDots();if(pinEntry.length===4)setTimeout(checkPin,140);}
+function pinDel(){pinEntry=pinEntry.slice(0,-1);updatePinDots();}
+function pinBack(){renderLogin();}
+function checkPin(){
+  const u=users.find(x=>x.id===pinTarget);
+  if(u&&pinEntry===u.pin)enterApp(u.id);
+  else{pinEntry='';updatePinDots();toast('Yanlış PIN');}
+}
+async function editProfile(id){
+  const u=users.find(x=>x.id===id);
+  const name=prompt('Profil adı:',u.name);if(name===null)return;
+  const pin=prompt('4 haneli PIN:',u.pin);if(pin===null)return;
+  if(!/^\d{4}$/.test(pin)){toast('PIN 4 rakam olmalı');return;}
+  u.name=name.trim()||u.name;u.pin=pin;
+  await saveUsers();toast('Profil güncellendi');renderLogin();
+}
+async function enterApp(id){
+  activeUser=id;
+  const u=users.find(x=>x.id===id);
+  $('hu-name').textContent=u.name;
+  $('login').classList.remove('open');
+  await load();
+  setView('priority');
+  renderAll();
+}
+function logout(){
+  activeUser=null;state.customers=[];filter='';
+  closeSheet();closeLightbox();
+  calRef=new Date();calRef.setDate(1);
+  renderLogin();
+}
+
+/* ---------- init ---------- */
+(async function init(){
+  await loadUsers();
+  $('boot').style.display='none';
+  renderLogin();
+})();
+</script>
+</body>
+</html>
