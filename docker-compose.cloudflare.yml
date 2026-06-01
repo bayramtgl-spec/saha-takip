@@ -1,0 +1,30 @@
+# Ucretsiz genel erisim: uygulama + Cloudflare Tunnel (hizli tunel)
+# Calistir:  docker compose -f docker-compose.cloudflare.yml up -d --build
+# Adresi gor: docker compose -f docker-compose.cloudflare.yml logs tunnel
+#   -> loglarda https://xxxx.trycloudflare.com benzeri bir adres cikar.
+#
+# Not: Hizli tunel her yeniden baslatmada YENI adres uretir (gecici/test icindir).
+# Kalici adres icin asagidaki "named tunnel" yontemine (UCRETSIZ.md) bak.
+
+services:
+  saha-takip:
+    build: .
+    container_name: saha-takip
+    expose:
+      - "8080"
+    ports:
+      - "8090:8080"        # bilgisayardan yerel erisim (istege bagli)
+    volumes:
+      - saha-data:/data
+    restart: unless-stopped
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: saha-tunnel
+    command: tunnel --no-autoupdate --url http://saha-takip:8080
+    depends_on:
+      - saha-takip
+    restart: unless-stopped
+
+volumes:
+  saha-data:
